@@ -131,15 +131,38 @@ void strip_base_movement (char ** betza, vector_t * vector, bool * is_slider) {
 }
 
 
+void strip_step_limits (char ** betza, step_repeat_t * min,
+                                       step_repeat_t * max) {
+    int skip = 0;
+    step_repeat_t i, a;
+    if (sscanf (* betza, "%hd-%hd%n", &i, &a, &skip) == 2) {
+        * min = i;
+        * max = a;
+       (* betza) += skip;
+    }
+    if (sscanf (* betza, "%hd%n",         &a, &skip) == 1) {
+        * max = a;
+       (* betza) += skip;
+    }
+    return;
+}
+
+
 slide_t * parse_betza (char * betza) {
     slide_t * out = NULL;
     while (* betza) {
         char * modifiers = strip_modifiers (&betza);
+
         vector_t vector;
-        bool is_slider;
+        bool is_slider = false;
         strip_base_movement (&betza, &vector, &is_slider);
-        printf ("vector = [%d, %d]; slider is %s; modifiers = %s\n",
-                 vector . d_row, vector . d_col, is_slider ? "on" : "off", modifiers);
+
+        step_repeat_t min = 1;
+        step_repeat_t max = is_slider ? 0 : 1;
+        strip_step_limits   (&betza, &min, &max);
+
+        printf ("vector = [%d, %d]; slide = [%d, %d]; modifiers = %s\n",
+                 vector . d_row, vector . d_col, min, max, modifiers);
     }
 
     return out;
@@ -147,11 +170,6 @@ slide_t * parse_betza (char * betza) {
 
 
 int main (int argc, char ** argv) {
-    /*
-    for (int i = 1; i < argc; i ++) {
-        slide_t * slides = parse_betza (argv [i]);
-    }
-    */
     if (argc > 1) {
         char * betza = argv [1];
         slide_t * slides = parse_betza (argv [1]);
